@@ -6,33 +6,35 @@ import hashlib
 from . import utils
 
 COLORS = utils.get_colors()
-global TQ_DIR
+global POPPY_DIR
 
 
 def set_tq_dir():
-    global TQ_DIR
+    """recursively finds POPPY_DIR till $HOME dir"""
+    global POPPY_DIR
     cwd = os.path.expanduser(os.getcwd())
     while True:
         items = os.listdir(cwd)
-        if ".tq" in items and os.path.isdir(os.path.join(cwd, ".tq")):
-            TQ_DIR = os.path.join(cwd, ".tq")
+        if ".poppy" in items and os.path.isdir(os.path.join(cwd, ".poppy")):
+            POPPY_DIR = os.path.join(cwd, ".poppy")
             return
         cwd = os.path.dirname(cwd)
 
         if cwd == os.path.expanduser("~"):
             break
     utils.cprint(
-        "Couldn't find '.tq' dir please initialize it with 'tq init'", COLORS.red
+        "Couldn't find '.poppy' dir please initialize it with 'tq init'", COLORS.red
     )
     exit(1)
 
 
 def init():
-    if os.path.exists("./.tq"):
+    """initializes POPPY_DIR at CWD"""
+    if os.path.exists("./.poppy"):
         utils.cprint("tq is already initialized in this repo", COLORS.yellow)
         return 0
-    os.makedirs(".tq/objects", exist_ok=True)
-    os.makedirs(".tq/refs", exist_ok=True)
+    os.makedirs(".poppy/objects", exist_ok=True)
+    os.makedirs(".poppy/refs", exist_ok=True)
     set_tq_dir()
     update_ref("HEAD", utils.RefValue(symbolic=True, value="refs/heads/main"))
 
@@ -41,13 +43,13 @@ def hash_object(content: str, _type="blob"):
     obj = _type.encode() + b"\x00" + content.encode()
     oid = hashlib.sha1(obj).hexdigest()
 
-    with open(os.path.join(TQ_DIR, "objects", oid), "wb") as f:
+    with open(os.path.join(POPPY_DIR, "objects", oid), "wb") as f:
         f.write(obj)
     return oid
 
 
 def write_object(message: Optional[str]):
-    if not TQ_DIR:
+    if not POPPY_DIR:
         raise ValueError
     if not message:
         message = utils.open_editor()
@@ -56,7 +58,7 @@ def write_object(message: Optional[str]):
 
 
 def read_object(oid):
-    with open(os.path.join(TQ_DIR, "objects", oid), "rb") as f:
+    with open(os.path.join(POPPY_DIR, "objects", oid), "rb") as f:
         data = f.read()
     type_, _, content = data.partition(b"\x00")
     type_ = type_.decode()
@@ -85,7 +87,7 @@ def update_ref(ref, value, deref=True):
         value = f"ref: {value.value}"
     else:
         value = value.value
-    ref_path = f"{TQ_DIR}/{ref}"
+    ref_path = f"{POPPY_DIR}/{ref}"
     os.makedirs(os.path.dirname(ref_path), exist_ok=True)
     print(ref_path)
     with open(ref_path, "w") as f:
@@ -97,7 +99,7 @@ def get_ref(ref, deref=True):
 
 
 def _get_ref_internal(ref, deref):
-    ref_path = f"{TQ_DIR}/{ref}"
+    ref_path = f"{POPPY_DIR}/{ref}"
     value = None
     if os.path.isfile(ref_path):
         with open(ref_path) as f:
