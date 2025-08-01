@@ -1,13 +1,11 @@
 from argparse import ArgumentParser
 
-from . import fileio
 from . import utils
+from . import data
 
 
 def main():
     args = parse_args()
-    if args.command != "init":
-        fileio.set_tq_dir()
     args.func(args)
 
 
@@ -22,9 +20,11 @@ def parse_args():
     init_parser = commands.add_parser("init")
     init_parser.set_defaults(func=init)
 
+    oid = data.get_oid
+
     # test parser
     put_parser = commands.add_parser("put")
-    put_parser.add_argument("-m", "--message")
+    put_parser.add_argument("task", type=str, nargs="?")
     put_parser.set_defaults(func=put)
 
     # read parser
@@ -32,20 +32,36 @@ def parse_args():
     read_parser.set_defaults(func=read)
     read_parser.add_argument("object")
 
+    # pop parser
+    pop_parser = commands.add_parser("pop")
+    pop_parser.set_defaults(func=pop)
+
+    # log parser
+    log_parser = commands.add_parser("log")
+    log_parser.add_argument("oid", default="@", type=oid, nargs="?")
+    log_parser.set_defaults(func=log)
+
     return parser.parse_args()
 
 
 def init(args):
-    fileio.init()
+    data.init()
 
 
 def put(args):
-    oid = fileio.put(args.message)
-    utils.cprint(oid, fileio.COLORS.blue)
+    oid = data.put(message=args.task)
+    data.print(f"[blue]{oid}[/blue]")
 
 
 def read(args):
-    content, type_ = fileio.read_object(args.object)
-    utils.cprint(type_, fileio.COLORS.green)
-    print()
-    utils.cprint(content, fileio.COLORS.blue)
+    type_, content = data.read_object(args.object)
+    utils.cprint(type_, data.COLORS.green)
+    utils.cprint(content, data.COLORS.blue)
+
+
+def pop():
+    print("pop")
+
+
+def log(args):
+    data.log(args.oid)
